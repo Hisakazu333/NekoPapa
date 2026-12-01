@@ -284,6 +284,21 @@
   white-space: nowrap;
 }
 
+/* Short windows: the home page fits without scrolling. Spacing tightens
+   first; below 760px only the first two shortcuts and the changing idea stay. */
+@media (max-height: 860px) {
+  .chat-home { padding-block: 20px; }
+  .chat-home__greeting { margin-bottom: 24px; font-size: clamp(24px, 4.6cqi, 34px); }
+  .chat-home__textarea { min-height: 72px; }
+  .chat-home__ideas { margin-top: 18px; gap: 0; }
+  .chat-home__idea { padding-block: 5px; }
+  .chat-home__idea-icon { width: 28px; height: 28px; }
+}
+
+@media (max-height: 760px) {
+  .chat-home__idea--extra { display: none; }
+}
+
 /* Narrow column: the cat sits above the greeting rather than beside a
    two-line one. */
 @container (max-width: 420px) {

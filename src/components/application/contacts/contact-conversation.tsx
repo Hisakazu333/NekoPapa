@@ -100,7 +100,7 @@ export function ContactConversation({ contact, initialThread, provider, active, 
     setInput("");
   };
 
-  return <section aria-label={`与${contact.name}的聊天`} className="flex h-full min-h-0 min-w-0 flex-1 flex-col bg-background-secondary-default">
+  return <section aria-label={`与${contact.name}的聊天`} className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
     <ContactConversationHeader contact={contact} onBack={onBack} onOpenProfile={onOpenProfile} onStartGroup={onStartGroup} onDelete={onDelete}
       transcript={messages.filter((message) => message.role !== "system").map((message) => `${message.role === "user" ? profile.name : contact.name}：${messageText(message)}`).join("\n\n")} />
     <TranscriptViewport conversationId={initial.id} busy={busy} active={active} showLatest={messages.length > 0} className="px-4 py-6 sm:px-6">

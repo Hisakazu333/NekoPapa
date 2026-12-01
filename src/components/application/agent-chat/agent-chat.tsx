@@ -14,6 +14,7 @@ import { CabinPage } from "@/components/application/workspace-pages/cabin-page";
 import { BackendPendingPage } from "@/components/application/workspace-pages/backend-pending-page";
 import { SpacePage } from "@/components/application/workspace-pages/space-page";
 import { isMacTauriWindow, MacWindowFrame } from "@/components/application/dashboard/mac-window-frame";
+import { QuickSearchField, useQuickSearch } from "@/components/application/dashboard/quick-search";
 import { useChatWorkspaceNavigation } from "@/components/application/dashboard/use-chat-workspace-navigation";
 import { useSidebarVisibility } from "@/components/application/dashboard/use-sidebar-visibility";
 import { toast } from "@/components/base/toast/toast";
@@ -407,7 +408,8 @@ export function AgentChat({
     panes: { shown: placement.shownPane, open: openWorkPanel,
       toggle: (pane: ChatTool | "browser") => pane === "browser" ? placement.toggleBrowser() : placement.togglePanelView(pane) },
   };
-  const { workspaceHeader, windowActions } = createChatWindowChrome({
+  const quickSearch = useQuickSearch(sidebar.searchEntries, sidebar.onSearchSelect);
+  const { workspaceHeader, windowTabs, windowActions } = createChatWindowChrome({
     title: workspaceTitle,
     titleRef,
     navOpen,
@@ -431,7 +433,8 @@ export function AgentChat({
     <MacWindowFrame
       contained={contained}
       className={className}
-      titlebarContent={windowActions}
+      titlebarContent={windowTabs} titlebarActions={windowActions}
+      titlebarSearch={navigationLayout === "dock" ? <QuickSearchField onOpen={quickSearch.open} className="h-7 rounded-lg shadow-none" /> : undefined}
       dockInset={navigationLayout === "dock"}
       sidebarToggle={navigationLayout === "dock" ? undefined : { hidden: sidebarVisibility.hidden, shortcut: sidebarVisibility.shortcut, onHoverChange: sidebarPeek.hover,
         onToggle: () => { sidebarPeek.setOpen(false); sidebarVisibility.toggle(); } }}
@@ -447,7 +450,7 @@ export function AgentChat({
       }}
     >
       <WorkspaceNavigation layout={navigationLayout} sidebar={sidebar} page={page} preferRail={page === "chat" && auxiliary === "browser"}
-        sidebarHidden={sidebarVisibility.hidden} peek={sidebarPeek} navOpen={navOpen} setNavOpen={setNavOpen} contained={contained} dockPanel={dockPanel} onDockPanelChange={setDockPanel}
+        sidebarHidden={sidebarVisibility.hidden} peek={sidebarPeek} navOpen={navOpen} setNavOpen={setNavOpen} contained={contained} dockPanel={dockPanel} onDockPanelChange={setDockPanel} onOpenSearch={quickSearch.open}
         onOpenSettings={() => openSettings("general")} />
 
       <div hidden={page !== "contacts"} style={{ display: page === "contacts" ? "flex" : "none" }} className="min-h-0 min-w-0 flex-1">
@@ -483,11 +486,10 @@ export function AgentChat({
               onClearContact={clearContact} project={activeProject} onProjectChange={setActiveProject}
               usage={usage} projectInfo={resolveProject(projects, activeProject)} onOpenChanges={() => openWorkPanel("changes")} /></AgentToolActionsContext>
         </div>
-
       </ChatWorkspaceSplit>
       </div>
       </div>
-      <BrowserDragLayer drag={browserDrag.drag} />
+      <BrowserDragLayer drag={browserDrag.drag} />{quickSearch.dialog}
       <WorkspaceCommandPalette enabled={page === "chat"} threads={allThreads} onSelectThread={selectThread} onNewChat={startNewChat}
         onOpenView={openWorkPanel} onToggleBrowser={placement.toggleBrowser} onTogglePanel={toggleWorkPanel} />
     </MacWindowFrame>

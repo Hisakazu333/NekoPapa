@@ -1,9 +1,11 @@
-import { useEffect, useRef, type KeyboardEvent, type PointerEvent } from "react";
+import { Fragment, useEffect, useRef, type KeyboardEvent, type PointerEvent } from "react";
 import { GlobeIcon, PlusIcon, XIcon } from "@/components/foundations/icons/app-icons";
 import { cx } from "@/utils/cx";
 import { SpinnerGlyph } from "@/components/base/spinner/spinner";
 import { ToolbarIconButton } from "@/components/application/dashboard/toolbar-icon-button";
 import type { ChatTabEntry } from "./chat-workspace-tabs";
+
+const ACTIVE_TAB = "bg-background-primary-default shadow-xs ring-1 ring-separator-border";
 
 /**
  * Open chats as tabs in the empty middle of the title bar, next to the
@@ -78,12 +80,17 @@ export function ChatTitleTabs({ tabs, activeId, busy, nativeWindow, onSelect, on
   )}>
     <div ref={listRef} role="tablist" aria-label="打开的对话"
       className="flex min-w-0 items-center gap-0.5 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-      {tabs.map((tab) => {
+      {tabs.map((tab, index) => {
         const active = tab.id === activeId && !browserActive;
         const locked = busy && tab.id !== activeId;
-        return <div key={tab.id} data-tab-id={tab.id} className={cx(
-          "group relative flex h-7 w-40 min-w-24 shrink items-center rounded-lg transition-colors",
-          active ? "bg-background-secondary-default" : "hover:bg-background-secondary-hover",
+        const previousActive = index > 0 && tabs[index - 1].id === activeId && !browserActive;
+        // On the gray title bar the current tab is a raised white surface;
+        // hairlines separate the others, as in a browser's tab strip.
+        return <Fragment key={tab.id}>
+          {index > 0 && <span aria-hidden className={cx("h-4 w-px shrink-0 bg-separator-border transition-opacity", (active || previousActive) && "opacity-0")} />}
+          <div data-tab-id={tab.id} className={cx(
+          "group relative flex h-7 w-40 min-w-20 shrink items-center rounded-lg transition-colors",
+          active ? ACTIVE_TAB : "hover:bg-background-secondary-hover",
         )}>
           <button type="button" role="tab" aria-selected={active} tabIndex={active ? 0 : -1} disabled={locked}
             aria-keyshortcuts="Delete" title={locked ? `${tab.title}（回复生成中，暂时不能切换）` : tab.title}
@@ -91,7 +98,7 @@ export function ChatTitleTabs({ tabs, activeId, busy, nativeWindow, onSelect, on
             onAuxClick={(event) => { if (event.button === 1 && !(busy && active)) { event.preventDefault(); onClose(tab.id); } }}
             className="flex h-full min-w-0 flex-1 cursor-pointer items-center gap-1.5 rounded-lg ps-2.5 pe-7 text-start outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring disabled:cursor-not-allowed disabled:opacity-50">
             {tab.unread && <span aria-label="未读" className="size-1.5 shrink-0 rounded-full bg-accent-500" />}
-            <span className={cx("truncate text-body-2-regular", active ? "text-text-primary" : "text-text-secondary")}>{tab.title}</span>
+            <span className={cx("truncate", active ? "text-body-2-medium text-text-primary" : "text-body-2-regular text-text-secondary")}>{tab.title}</span>
           </button>
           <button type="button" tabIndex={-1} aria-label={`关闭 ${tab.title}`} title="关闭标签" disabled={busy && active}
             onClick={() => onClose(tab.id)}
@@ -102,11 +109,11 @@ export function ChatTitleTabs({ tabs, activeId, busy, nativeWindow, onSelect, on
             )}>
             <XIcon className="size-3.5" aria-hidden />
           </button>
-        </div>;
+        </div></Fragment>;
       })}
       {browserTab && <div data-tab-id={BROWSER_TAB} className={cx(
         "group relative flex h-7 w-44 min-w-28 shrink items-center rounded-lg transition-colors",
-        browserActive ? "bg-background-secondary-default" : "hover:bg-background-secondary-hover",
+        browserActive ? ACTIVE_TAB : "hover:bg-background-secondary-hover",
       )}>
         <button type="button" role="tab" aria-selected={browserActive} tabIndex={browserActive ? 0 : -1}
           aria-keyshortcuts="Delete" title={`${browserTab.title}（可拖到侧边）`} aria-description="拖到右侧可放回侧边"
@@ -119,7 +126,7 @@ export function ChatTitleTabs({ tabs, activeId, busy, nativeWindow, onSelect, on
           {browserTab.loading
             ? <SpinnerGlyph size="xs" className="shrink-0 text-foreground-icon-secondary" />
             : <GlobeIcon className="size-3.5 shrink-0 text-foreground-icon-secondary" aria-hidden />}
-          <span className={cx("truncate text-body-2-regular", browserActive ? "text-text-primary" : "text-text-secondary")}>{browserTab.title}</span>
+          <span className={cx("truncate", browserActive ? "text-body-2-medium text-text-primary" : "text-body-2-regular text-text-secondary")}>{browserTab.title}</span>
         </button>
         <button type="button" tabIndex={-1} aria-label={`关闭 ${browserTab.title}`} title="关闭浏览器标签" onClick={browserTab.onClose}
           className={cx(

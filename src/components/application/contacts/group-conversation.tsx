@@ -59,7 +59,7 @@ export function GroupConversation({ groupId, provider, onBack, onDelete }: { gro
   const unfinished = unfinishedGroupTurn(group);
   const interrupted = !busy && unfinished;
   const speaker = group.members.find((member) => member.id === speakerId);
-  return <section aria-label={`群聊：${group.title}`} className="flex h-full min-h-0 flex-1 flex-col bg-background-secondary-default">
+  return <section aria-label={`群聊：${group.title}`} className="flex h-full min-h-0 flex-1 flex-col">
     <header className="flex min-h-[76px] shrink-0 items-center gap-3 px-5">
       <IconButton icon={ChevronLeftIcon} aria-label="返回联系人列表" onClick={onBack} className="md:hidden" />
       <UsersIcon className="size-7 shrink-0 text-foreground-icon-secondary" aria-hidden />

@@ -21,9 +21,9 @@ export function createChatWindowChrome({
   windowToolbar: boolean;
   nativeWindow: boolean;
   actions: Omit<AgentChatActionsProps, "className">;
-  /** Open-chat tabs for the title bar; they fill the space the drag spacer used to. */
+  /** Open-chat tabs for the title bar, after back / forward. */
   tabs?: ReactNode;
-}): { workspaceHeader: ReactNode; windowActions?: ReactNode } {
+}): { workspaceHeader: ReactNode; windowTabs?: ReactNode; windowActions?: ReactNode } {
   const workspaceHeader = (
     <ChatWorkspaceHeader
       title={title}
@@ -36,12 +36,11 @@ export function createChatWindowChrome({
       compact={windowToolbar}
     />
   );
-  const windowActions = windowToolbar ? (
-    <>
-      {tabs ?? <div data-tauri-drag-region={nativeWindow ? "" : undefined} className="h-full min-w-4 flex-1" />}
-      <AgentChatActions {...actions} />
-    </>
-  ) : undefined;
+  // Tabs follow back / forward in the title bar; the actions sit at its right.
+  const windowTabs = windowToolbar
+    ? tabs ?? <div data-tauri-drag-region={nativeWindow ? "" : undefined} className="h-full min-w-4 flex-1" />
+    : undefined;
+  const windowActions = windowToolbar ? <AgentChatActions {...actions} /> : undefined;
 
-  return { workspaceHeader, windowActions };
+  return { workspaceHeader, windowTabs, windowActions };
 }

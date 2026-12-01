@@ -150,7 +150,7 @@ export function ChatHome({ value, onValueChange, onSubmit, disabled, sendBlocked
             <span className="chat-home__idea-icon"><Icon aria-hidden /></span><span className="chat-home__idea-text">{label}</span>
           </button>)
           : <>
-            {shortcuts.map(({ label, icon: Icon, mode: modeId, prompt }) => <button type="button" key={label} className="chat-home__idea" onClick={() => {
+            {shortcuts.map(({ label, icon: Icon, mode: modeId, prompt }, index) => <button type="button" key={label} className={index < 2 ? "chat-home__idea" : "chat-home__idea chat-home__idea--extra"} onClick={() => {
               const next = modes.find((entry) => entry.id === modeId)!;
               fill(next.prefix + prompt);
             }}>

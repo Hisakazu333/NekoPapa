@@ -13,17 +13,17 @@ import {
 import { PanelLeftIcon, SearchIcon, XIcon } from "@/components/foundations/icons/app-icons";
 import { DashboardSidebarFooter } from "./dashboard-sidebar-footer";
 import { CloseButton } from "@/components/base/buttons/close-button";
-import { Kbd } from "@/components/base/kbd/kbd";
 import { Collapsible, NavRows, DASHBOARD_NAV, type DashboardNavItem, type DashboardNavKey } from "./sidebar-navigation";
 import { SidebarResizeFrame } from "./sidebar-resize-frame";
 import { SidebarMoreMenu, type SidebarMoreEntry } from "./sidebar-more-menu";
 import { SidebarMailButton } from "./sidebar-mail-button";
 export { DASHBOARD_NAV, type DashboardNavItem, type DashboardNavKey } from "./sidebar-navigation";
 import { cx } from "@/utils/cx";
-import { filterSidebarSearch, mergeChatTextHits, isSidebarQuickSearchShortcut, sidebarQuickSearchShortcut, sidebarSearchOptionId, type SidebarSearchEntry } from "./sidebar-search";
+import { filterSidebarSearch, mergeChatTextHits, sidebarSearchOptionId, type SidebarSearchEntry } from "./sidebar-search";
 import { useChatTextSearch } from "./use-chat-text-search";
 import { DashboardSidebarSearchResults } from "./dashboard-sidebar-search-results";
 import { useSidebarCollapse } from "./use-sidebar-collapse";
+import { QuickSearchField } from "./quick-search";
 
 /**
  * Figma sources:
@@ -34,8 +34,7 @@ import { useSidebarCollapse } from "./use-sidebar-collapse";
  * background/secondary (no card, border or shadow). Floating copies (hover
  * peek, narrow drawer) keep the card: radius/3xl, white 1px border, "Background/
  * Sidebar Elevation" shadow. Expanded: 280px wide, p 12. Collapsed: 60px wide (36px icon items + 12px
- * padding); collapse button sits centered above the workspace avatar, quick
- * search becomes a 36px neutral-200 square, nav items become icon-only
+ * padding); collapse button sits centered above the workspace avatar, nav items become icon-only
  * squares, and the account avatar stays visible.
  *
  * The two states morph into each other: the panel width animates while
@@ -53,6 +52,7 @@ export function DashboardSidebar({
   className,
   searchEntries = [],
   onSearchSelect,
+  onOpenSearch,
   more,
   preferRail = false,
 }: {
@@ -76,6 +76,8 @@ export function DashboardSidebar({
   /** Current local conversations, contacts, pages and settings. */
   searchEntries?: SidebarSearchEntry[];
   onSearchSelect?: (entry: SidebarSearchEntry) => boolean | void;
+  /** Opens the window's 快速搜索 dialog from a field under the header. */
+  onOpenSearch?: () => void;
   /** Codex-style "更多" panel of secondary destinations with pin toggles. */
   more?: { entries: SidebarMoreEntry[]; notice?: string; onTogglePin: (id: string) => void };
   /** Fold to the icon rail while this holds (the built-in browser is open). */
@@ -91,6 +93,9 @@ export function DashboardSidebar({
   const searchFieldRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const collapsed = mobile ? false : collapsedState;
+  // Only the flat mobile header searches in place; elsewhere a search field
+  // under the header opens the window's one 快速搜索 dialog (useQuickSearch).
+  const inlineSearch = mobile && flat;
   const normalizedQuery = query.trim().toLocaleLowerCase();
   const chatTextHits = useChatTextSearch(query);
   const searchResults = mergeChatTextHits(filterSidebarSearch(searchEntries, query), searchEntries, chatTextHits);
@@ -116,9 +121,8 @@ export function DashboardSidebar({
   };
 
   const activateSearch = useCallback(() => {
-    if (!mobile) setCollapsed(false);
     setSearchActive(true);
-  }, [mobile]);
+  }, []);
 
   const deactivateSearch = useCallback((restoreFocus: boolean) => {
     setQuery("");
@@ -129,13 +133,13 @@ export function DashboardSidebar({
   }, []);
 
   useEffect(() => {
-    if (!searchActive) return;
+    if (!searchActive || !inlineSearch) return;
     const frame = window.requestAnimationFrame(() => searchInputRef.current?.focus());
     return () => window.cancelAnimationFrame(frame);
-  }, [searchActive]);
+  }, [inlineSearch, searchActive]);
 
   useEffect(() => {
-    if (!searchActive) return;
+    if (!searchActive || !inlineSearch) return;
 
     const onOutsideClick = (event: MouseEvent) => {
       const target = event.target;
@@ -152,20 +156,7 @@ export function DashboardSidebar({
       window.clearTimeout(timer);
       document.removeEventListener("click", onOutsideClick);
     };
-  }, [deactivateSearch, searchActive]);
-
-  useEffect(() => {
-    const onShortcut = (event: KeyboardEvent) => {
-      if (event.isComposing || event.repeat || !isSidebarQuickSearchShortcut(event, navigator.platform)) return;
-      const target = event.target;
-      if (target instanceof HTMLElement && (target.isContentEditable || target.closest("input, textarea, select, [contenteditable='true']"))) return;
-      event.preventDefault();
-      activateSearch();
-    };
-
-    window.addEventListener("keydown", onShortcut);
-    return () => window.removeEventListener("keydown", onShortcut);
-  }, [activateSearch]);
+  }, [deactivateSearch, inlineSearch, searchActive]);
 
   return localize((
     <SidebarResizeFrame enabled={!mobile} collapsed={collapsedState} onCollapsedChange={setCollapsed} className={mobile ? undefined : className}>
@@ -316,72 +307,17 @@ export function DashboardSidebar({
         </div>
 
         <div className="flex w-full flex-col gap-3">
-          {/* Quick search */}
-          {!flat && (searchActive && !collapsed ? (
-            <div
-              ref={searchFieldRef}
-              className="flex h-9 w-full items-center gap-2 rounded-2lg bg-background-primary-default pe-1.5 ps-2 ring-1 ring-inset ring-border-button-active transition-[background-color,box-shadow] duration-[var(--input-transition-ms)] ease"
-            >
-              <SearchIcon className="size-5 shrink-0 text-foreground-icon-secondary" aria-hidden />
-              <input
-                ref={searchInputRef}
-                type="search"
-                aria-label="Filter workspace navigation"
-                role="combobox"
-                aria-autocomplete="list"
-                aria-controls="sidebar-search-results"
-                aria-expanded={searchActive && Boolean(normalizedQuery)}
-                aria-activedescendant={activeSearchEntry ? sidebarSearchOptionId(activeSearchEntry.id) : undefined}
-                value={query}
-                onChange={(event) => { setQuery(event.target.value); setActiveSearchIndex(0); }}
-                onKeyDown={onSearchKeyDown}
-                placeholder="搜索聊天、联系人和设置"
-                className="min-w-0 flex-1 bg-transparent text-body-medium text-text-primary outline-none placeholder:text-text-tertiary"
-              />
-              <CloseButton
-                size="2xs"
-                aria-label="Clear navigation search"
-                onClick={() => deactivateSearch(true)}
-                className="bg-background-tertiary-hover"
-              />
-            </div>
-          ) : (
-            <button
-              ref={searchTriggerRef}
-              type="button"
-              aria-label="快速搜索"
-              title={collapsed ? "快速搜索" : undefined}
-              onClick={activateSearch}
-              className={cx(
-                "group/search flex h-9 cursor-pointer items-center gap-2 rounded-2lg px-2 hover:bg-background-secondary-hover",
-                "transition-[width,background-color] duration-300 ease-in-out",
-                collapsed ? "w-9" : "w-full",
-              )}
-            >
-              <span className={cx("flex min-w-0 items-center gap-2", !collapsed && "flex-1")}>
-                <SearchIcon className="size-5 shrink-0 text-foreground-icon-secondary" aria-hidden />
-                <Collapsible collapsed={collapsed}>
-                  <span className="text-body-medium whitespace-nowrap text-text-primary">
-                    快速搜索
-                  </span>
-                </Collapsible>
-              </span>
-              {/* The shortcut is a hint, shown when the row is pointed at. */}
-              <Collapsible collapsed={collapsed} className="opacity-0 transition-opacity group-hover/search:opacity-100 group-focus-visible/search:opacity-100">
-                <Kbd>{sidebarQuickSearchShortcut(typeof navigator === "undefined" ? "" : navigator.platform)}</Kbd>
-              </Collapsible>
-            </button>
-          ))}
+          {!inlineSearch && onOpenSearch && <QuickSearchField onOpen={onOpenSearch} collapsed={collapsed} />}
 
           {/* Primary nav. The 2px inset is for the expanded rail only: the
               collapsed column is exactly as wide as a 36px item, so padding
               here pushes every item 2px right and the rail's own clip shaves
               that much off its selected fill and hover state. */}
-          {searchActive ? normalizedQuery ? (
+          {searchActive && inlineSearch ? normalizedQuery ? (
             <DashboardSidebarSearchResults entries={searchResults} activeIndex={activeSearchIndex} onSelect={chooseSearchResult} />
           ) : <p className="px-2 py-2 text-body-2-regular text-text-tertiary">搜索会话内容、联系人名称和设置</p> : (
             <>
-              <nav className={cx("-mt-2 flex w-full flex-col gap-0.5", !collapsed && "px-0.5")}>
+              <nav className={cx(onOpenSearch && !inlineSearch ? "-mt-1" : "-mt-2", "flex w-full flex-col gap-0.5", !collapsed && "px-0.5")}>
                 <NavRows items={items} query={normalizedQuery} selected={selected} collapsed={collapsed} />
                 {more && <SidebarMoreMenu {...more} collapsed={collapsed} />}
               </nav>

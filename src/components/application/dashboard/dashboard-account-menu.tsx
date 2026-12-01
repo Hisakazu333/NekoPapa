@@ -11,7 +11,7 @@ import {
   DropdownPopover,
   DropdownTrigger,
 } from "@/components/base/dropdown/dropdown";
-import { ChevronUpDownSmall } from "@/components/foundations/icons/chevrons";
+import { ChevronDownSmall } from "@/components/foundations/icons/chevrons";
 import { useLocalProfile } from "@/hooks/use-local-profile";
 import { profileIdentity } from "@/app/account/profile-identity";
 import type { AccountPage } from "@/app/account/account-page-navigation";
@@ -91,15 +91,15 @@ export function DashboardAccountMenu({
   const identity = profileIdentity(profile, account.profile);
   const settingsShortcut = typeof navigator !== "undefined" && /mac|iphone|ipad/i.test(navigator.platform) ? "⌘," : "Ctrl+,";
   const accountStatus = account.availability === "available" ? "未登录" : "未连接";
+  const trigger = () => container.current?.querySelector<HTMLButtonElement>("button[data-account-trigger]") ?? undefined;
   const showSettings = (section: AccountSettingsSection) => {
     setOpen(false);
     // Pass the persistent trigger; the menu's temporary item may own focus.
-    const trigger = container.current?.querySelector<HTMLButtonElement>("button");
-    (onOpenSettings ?? openSettings)(section, trigger);
+    (onOpenSettings ?? openSettings)(section, trigger());
   };
   const showAccountPage = (page: AccountPage) => {
     setOpen(false);
-    openAccountPage.open(page, container.current?.querySelector<HTMLButtonElement>("button"));
+    openAccountPage.open(page, trigger());
   };
   const chooseLanguage = (next: "zh-CN" | "en-US") => {
     if (next === language) return;
@@ -120,10 +120,11 @@ export function DashboardAccountMenu({
   const appearanceAccent = normalizeAppearanceAccent(data.groups.appearance.accent);
 
   return localize((
-    <div ref={container} className={cx("w-full", dockState && "flex h-full items-center justify-center")}>
+    <div ref={container} className={cx(dockState ? "flex h-full w-full items-center justify-center" : collapsed ? "w-full" : "min-w-0")}>
       <Dropdown isOpen={open} onOpenChange={setOpen}>
         <DropdownTrigger
-          aria-label={`账号与本机资料：${identity.name}`}
+          data-account-trigger=""
+          aria-label={`账号与本机资料：${identity.name}，${account.profile ? "已登录" : accountStatus}`}
           className={cx(
             "flex items-center overflow-hidden",
             "transition-[width,background-color,padding] duration-300 ease-in-out",
@@ -131,29 +132,25 @@ export function DashboardAccountMenu({
               ? cx("size-full justify-center rounded-xl p-0 hover:bg-background-secondary-hover focus-visible:ring-inset", open && "bg-background-tertiary-hover")
               : cx(
                 "rounded-2lg hover:bg-background-secondary-hover focus-visible:ring-offset-2",
-                collapsed ? "size-9 justify-center p-0" : "h-11 w-full justify-between gap-2 py-1.5 ps-1.5 pe-2",
+                collapsed ? "size-9 justify-center p-0" : "h-9 max-w-full gap-1.5 ps-1.5 pe-1",
                 open && "bg-background-secondary-hover",
               ),
           )}
         >
-          <span className={cx("flex min-w-0 items-center", !collapsed && "gap-2.5")}>
+          {/* One flat line, as in a desktop app's account row: avatar, name · state, chevron. */}
+          <span className={cx("flex min-w-0 items-center", !collapsed && "gap-2")}>
             <Avatar size={dockState ? "sm" : "md"} color="neutral" src={identity.avatarUrl} alt=""
-              fallback={<UserIcon aria-hidden className={dockState ? "size-3.5" : "size-4"} />}
-              className={dockState ? "@max-[380px]:size-5" : "size-7"} />
+              fallback={<UserIcon aria-hidden className="size-3.5" />}
+              className={dockState ? "@max-[380px]:size-5" : "size-6"} />
             <span className={cx(
-              "flex min-w-0 flex-col items-start overflow-hidden transition-[max-width,opacity,filter] duration-300 ease-in-out",
-              collapsed ? "max-w-0 opacity-0 blur-[3px]" : "max-w-40 opacity-100 blur-0",
+              "flex min-w-0 items-baseline gap-1 overflow-hidden whitespace-nowrap transition-[max-width,opacity,filter] duration-300 ease-in-out",
+              collapsed ? "max-w-0 opacity-0 blur-[3px]" : "max-w-44 opacity-100 blur-0",
             )}>
-              <span className="w-full truncate text-body-2-medium text-text-primary" translate="no">{identity.name}</span>
-              <span className="flex items-center gap-1 whitespace-nowrap text-caption-1-regular text-text-tertiary">
-                <span aria-hidden className={cx("size-1.5 shrink-0 rounded-full", account.profile ? "bg-accent-500" : "bg-foreground-icon-quaternary")} />
-                {account.profile ? "已登录" : "未登录"}
-              </span>
+              <span className="min-w-0 truncate text-body-medium text-text-primary" translate="no">{identity.name}</span>
+              {!account.profile && <span className="shrink-0 text-body-2-regular text-text-tertiary">· {accountStatus}</span>}
             </span>
           </span>
-          {!collapsed && (
-            <ChevronUpDownSmall className="size-4 shrink-0 text-foreground-icon-secondary" />
-          )}
+          {!collapsed && <ChevronDownSmall className="size-4 shrink-0 text-foreground-icon-secondary" />}
         </DropdownTrigger>
         {/* Opens beside the sidebar, bottom edges aligned, and never taller
             than the window below the title bar — so it cannot cover the
@@ -174,7 +171,7 @@ export function DashboardAccountMenu({
             <AccountAction icon={UserIcon} label="个人资料" onSelect={() => showAccountPage("profile")} />
             {account.profile && <AccountAction icon={CameraIcon} label="更换头像" onSelect={() => {
               setOpen(false);
-              openAccountPage.openAvatar(container.current?.querySelector<HTMLButtonElement>("button"));
+              openAccountPage.openAvatar(trigger());
             }} />}
             <DropdownItem onSelect={() => showSettings("general")}>
               <SettingsIcon className="size-5 shrink-0 text-foreground-icon-secondary" aria-hidden />
