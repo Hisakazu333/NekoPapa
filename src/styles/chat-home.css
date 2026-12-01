@@ -287,10 +287,12 @@
 /* Short windows: the home page fits without scrolling. Spacing tightens
    first; below 760px only the first two shortcuts and the changing idea stay. */
 @media (max-height: 860px) {
-  .chat-home { padding-block: 20px; }
-  .chat-home__greeting { margin-bottom: 24px; font-size: clamp(24px, 4.6cqi, 34px); }
-  .chat-home__textarea { min-height: 72px; }
-  .chat-home__ideas { margin-top: 18px; gap: 0; }
+  .chat-home { padding-block: 12px; }
+  .chat-home__greeting { margin-bottom: 18px; font-size: clamp(24px, 4.6cqi, 34px); }
+  /* rows=4 would keep it 116px tall; it still grows by dragging or typing. */
+  .chat-home__textarea { min-height: 72px; height: 72px; }
+  .chat-home > [role="status"] { margin-top: 16px; }
+  .chat-home__ideas { margin-top: 14px; gap: 0; }
   .chat-home__idea { padding-block: 5px; }
   .chat-home__idea-icon { width: 28px; height: 28px; }
 }
