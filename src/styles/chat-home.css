@@ -286,7 +286,7 @@
 
 /* Short windows: the home page fits without scrolling. Spacing tightens
    first; below 760px only the first two shortcuts and the changing idea stay. */
-@media (max-height: 860px) {
+@media (max-height: 940px) {
   .chat-home { padding-block: 12px; }
   .chat-home__greeting { margin-bottom: 18px; font-size: clamp(24px, 4.6cqi, 34px); }
   /* rows=4 would keep it 116px tall; it still grows by dragging or typing. */
